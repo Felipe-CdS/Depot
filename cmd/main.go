@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -38,6 +39,11 @@ func GetFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if filename == ".DS_Store" {
+		http.Error(w, fmt.Errorf("fuck DS_Store").Error(), http.StatusTeapot)
+		return
+	}
+
 	f, err := os.ReadFile(
 		filepath.Join(LOCKERS_PATH, getCallerDir(), filename),
 	)
@@ -51,6 +57,46 @@ func GetFile(w http.ResponseWriter, r *http.Request) {
 	return
 }
 
+func GetFolderFilenames(w http.ResponseWriter, r *http.Request) {
+	if r.Method != "GET" {
+		http.Error(w, fmt.Errorf("Wrong method or unauthorized").Error(), http.StatusNotFound)
+		return
+	}
+
+	filename := r.URL.Query().Get("fn")
+
+	if filename == "" {
+		http.Error(w, fmt.Errorf("File not found").Error(), http.StatusNotFound)
+		return
+	}
+
+	dir, err := os.ReadDir(
+		filepath.Join(LOCKERS_PATH, getCallerDir(), filename),
+	)
+
+	if err != nil {
+		http.Error(w, fmt.Errorf("Error reading folder").Error(), http.StatusInternalServerError)
+		return
+	}
+
+	var files []string
+
+	for _, e := range dir {
+		files = append(files, e.Name())
+	}
+
+	jsonResp, err := json.Marshal(files)
+
+	if err != nil {
+		http.Error(w, fmt.Errorf("Error creating response").Error(), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("content-type", "application/json")
+	w.Write(jsonResp)
+	return
+}
+
 func main() {
 	if err := godotenv.Load(); err != nil {
 		log.Fatal("Fail .env")
@@ -60,6 +106,7 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/file", GetFile)
+	mux.HandleFunc("/folder", GetFolderFilenames)
 
 	srv := &http.Server{
 		Addr:    "0.0.0.0:3000",
