@@ -75,6 +75,7 @@ func GetFolderFilenames(w http.ResponseWriter, r *http.Request) {
 	)
 
 	if err != nil {
+		log.Println(err)
 		http.Error(w, fmt.Errorf("Error reading folder").Error(), http.StatusInternalServerError)
 		return
 	}
@@ -88,6 +89,7 @@ func GetFolderFilenames(w http.ResponseWriter, r *http.Request) {
 	jsonResp, err := json.Marshal(files)
 
 	if err != nil {
+		log.Println(err)
 		http.Error(w, fmt.Errorf("Error creating response").Error(), http.StatusInternalServerError)
 		return
 	}
@@ -113,7 +115,7 @@ func main() {
 		Handler: mux,
 	}
 
-	fmt.Printf("> Starting server...\n")
+	fmt.Printf("> Starting server... | LOCKERS_PATH: %s \n", LOCKERS_PATH)
 
 	if err := srv.ListenAndServe(); err != nil {
 		log.Fatalln(err)
