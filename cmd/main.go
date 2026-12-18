@@ -7,15 +7,22 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
 
 var LOCKERS_PATH string
 
-func getCallerDir() string {
-	// Swith case with signatures
-	return "basement"
+func getCallerDir(signature string) string {
+
+	// These should be a real hash or auth in the future
+	switch signature {
+	case "1":
+		return "basement"
+	default:
+		return "public"
+	}
 }
 
 // Here we should have somekind of requester signature
@@ -28,28 +35,37 @@ func getCallerDir() string {
 
 func GetFile(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" {
-		http.Error(w, fmt.Errorf("Wrong method or unauthorized").Error(), http.StatusNotFound)
+		http.Error(w, "Wrong method or unauthorized", http.StatusNotFound)
 		return
 	}
 
 	filename := r.URL.Query().Get("fn")
+	signature := r.URL.Query().Get("sig")
 
-	if filename == "" {
-		http.Error(w, fmt.Errorf("File not found").Error(), http.StatusNotFound)
+	if filename == "" || filename == ".DS_Store" {
+		http.Error(w, "File not found", http.StatusNotFound)
 		return
 	}
 
-	if filename == ".DS_Store" {
-		http.Error(w, fmt.Errorf("fuck DS_Store").Error(), http.StatusTeapot)
+	if strings.Contains(filename, "..") {
+		http.Error(w, "", http.StatusForbidden)
 		return
 	}
 
-	f, err := os.ReadFile(
-		filepath.Join(LOCKERS_PATH, getCallerDir(), filename),
-	)
+	// We need some kind of check here to block any kind of path injection
+	fullpath := filepath.Join(LOCKERS_PATH, getCallerDir(signature), filename)
+
+	f, err := os.ReadFile(fullpath)
 
 	if err != nil {
-		http.Error(w, fmt.Errorf("Error reading file").Error(), http.StatusInternalServerError)
+		log.Println(err.Error())
+
+		if strings.Contains(err.Error(), "no such file or directory") {
+			http.Error(w, "File not found", http.StatusNotFound)
+			return
+		}
+
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
@@ -59,24 +75,31 @@ func GetFile(w http.ResponseWriter, r *http.Request) {
 
 func GetFolderFilenames(w http.ResponseWriter, r *http.Request) {
 	if r.Method != "GET" {
-		http.Error(w, fmt.Errorf("Wrong method or unauthorized").Error(), http.StatusNotFound)
+		http.Error(w, "Wrong method or unauthorized", http.StatusNotFound)
 		return
 	}
 
 	filename := r.URL.Query().Get("fn")
+	signature := r.URL.Query().Get("sig")
 
-	if filename == "" {
-		http.Error(w, fmt.Errorf("File not found").Error(), http.StatusNotFound)
+	if filename == "" || filename == ".DS_Store" {
+		http.Error(w, "File not found", http.StatusNotFound)
 		return
 	}
 
-	dir, err := os.ReadDir(
-		filepath.Join(LOCKERS_PATH, getCallerDir(), filename),
-	)
+	if strings.Contains(filename, "..") {
+		http.Error(w, "", http.StatusForbidden)
+		return
+	}
+
+	// We need some kind of check here to block any kind of path injection
+	fullpath := filepath.Join(LOCKERS_PATH, getCallerDir(signature), filename)
+
+	dir, err := os.ReadDir(fullpath)
 
 	if err != nil {
 		log.Println(err)
-		http.Error(w, fmt.Errorf("Error reading folder").Error(), http.StatusInternalServerError)
+		http.Error(w, "Error reading folder", http.StatusInternalServerError)
 		return
 	}
 
@@ -90,7 +113,7 @@ func GetFolderFilenames(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		log.Println(err)
-		http.Error(w, fmt.Errorf("Error creating response").Error(), http.StatusInternalServerError)
+		http.Error(w, "Error creating response", http.StatusInternalServerError)
 		return
 	}
 
