@@ -5,9 +5,9 @@ tmp_dir = "tmp"
 [build]
   args_bin = []
   entrypoint = "./tmp/main"
-  cmd = "go build -o ./tmp/main ./cmd/"
+  cmd = "go build -o ./tmp/main ./cmd/depot/"
   delay = 1000
-  exclude_dir = [".git"]
+  exclude_dir = [".git", "tasks"]
   exclude_file = []
   exclude_regex = ["_test\\.go$", ".*\\.tmp$"]
   exclude_unchanged = false

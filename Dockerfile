@@ -16,7 +16,7 @@ ARG TARGETARCH
 ARG GIT_SHA
 ARG GIT_TAG
 
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -mod=mod -ldflags "-w -s -X main.GitShortSHA=${GIT_SHA} -X main.GitTag=${GIT_TAG}" -o ./tmp/depot ./cmd/
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -mod=mod -ldflags "-w -s -X main.GitShortSHA=${GIT_SHA} -X main.GitTag=${GIT_TAG}" -o ./tmp/depot ./cmd/depot/
 
 # =============================================================================
 # FINAL-IMAGE
